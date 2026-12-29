@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SignBridge Desk — IRIS 5 Deaf-Accessible Front Desk</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --card: #131c2e;
+      --border: #25344f;
+      --text: #f3f6fc;
+      --muted: #a6b4cc;
+      --accent: #38bdf8;
+      --danger: #f43f5e;
+      --warn: #f59e0b;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      background: #1e293b;
+      border: 1px solid var(--border);
+    }
+    .badge.live { border-color: var(--ok); color: var(--ok); }
+    .badge.demo { border-color: var(--warn); color: var(--warn); }
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 18px;
+    }
+    @media (max-width: 820px) { main { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    h1 { font-size: 20px; margin: 0; }
+    h2 { font-size: 16px; margin: 0 0 12px; color: var(--accent); }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    select, input, textarea, button {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    select, input, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      background: #0b1220;
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+    button {
+      padding: 10px 14px;
+      background: var(--accent);
+      color: #08101c;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+    }
+    button.secondary {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .big-caption {
+      font-size: 22px;
+      font-weight: 700;
+      padding: 14px;
+      border-radius: 10px;
+      background: #09101d;
+      border: 2px solid var(--accent);
+      margin: 10px 0;
+    }
+    .priority {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .CRITICAL { background: rgba(244,63,94,0.2); color: #fda4af; border: 1px solid var(--danger); }
+    .HIGH { background: rgba(245,158,11,0.2); color: #fcd34d; border: 1px solid var(--warn); }
+    .NORMAL { background: rgba(34,197,94,0.18); color: #86efac; border: 1px solid var(--ok); }
+    .log-item {
+      padding: 10px;
+      border-radius: 8px;
+      background: #0d1628;
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+    .tokens { font-family: monospace; color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>SignBridge Desk — IRIS 5 Deaf-Accessible Front Desk</h1>
+      <div style="font-size:13px;color:var(--muted)">Eliminating voice-phone & front-desk barriers in clinics, pharmacies, and public offices</div>
+    </div>
+    <span id="modeBadge" class="badge demo">Checking mode...</span>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>1. ASL Input (Sign-Speak IRIS 5 Clip or Instant Scenario)</h2>
+      <label for="deskSelect">Front-Desk Context</label>
+      <select id="deskSelect">
+        <option value="clinic">Clinic &amp; Emergency Triage Desk</option>
+        <option value="pharmacy">Pharmacy Pickup Counter</option>
+        <option value="public_desk">Public / Campus Service Counter</option>
+      </select>
+
+      <label>Test Real Accessibility Scenarios</label>
+      <div class="btn-row" id="scenarioBtns">
+        <button onclick="runScenario('chest_pain_emergency')">Chest Pain Emergency</button>
+        <button class="secondary" onclick="runScenario('vri_interpreter')">Request Interpreter</button>
+        <button class="secondary" onclick="runScenario('pharmacy_refill')">Asthma Refill (No Phone)</button>
+        <button class="secondary" onclick="runScenario('campus_badge')">Lost ID Badge</button>
+      </div>
+
+      <label for="clipInput">Or Upload ASL Video Clip (sent to IRIS 5 REST API when key is set)</label>
+      <input id="clipInput" type="file" accept="video/*">
+      <button onclick="uploadClip()">Recognize Sign Clip</button>
+
+      <div id="recognitionResult" style="margin-top:14px;display:none;">
+        <div>
+          <span id="priorityPill" class="priority NORMAL">NORMAL</span>
+          <span id="intentLabel" style="margin-left:8px;font-weight:600"></span>
+          <span id="confLabel" style="margin-left:8px;color:var(--muted);font-size:13px"></span>
+        </div>
+        <div id="captionBox" class="big-caption"></div>
+        <div id="glossBox" class="tokens"></div>
+        <p id="actionBox" style="color:var(--muted);font-size:14px;margin:8px 0 0"></p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2. Two-Way Accessible Staff Response (High-Contrast + SLG Preview)</h2>
+      <label>One-Tap Accessible Replies</label>
+      <div id="quickReplies" class="btn-row"></div>
+
+      <label for="replyInput">Custom Staff Reply (shown in large print + SLG gloss)</label>
+      <textarea id="replyInput" rows="2" placeholder="Type a clear reply for the visitor..."></textarea>
+      <button onclick="sendReply()">Display Reply to Visitor</button>
+
+      <h2 style="margin-top:18px;">Session Transcript</h2>
+      <div id="transcriptLog"></div>
+    </section>
+  </main>
+
+  <script>
+    let desksData = {};
+
+    async function init() {
+      const res = await fetch('/api/bootstrap');
+      const data = await res.json();
+      desksData = data.desks;
+      const badge = document.getElementById('modeBadge');
+      if (data.mode === 'live_api') {
+        badge.textContent = 'LIVE Sign-Speak ' + data.model;
+        badge.className = 'badge live';
+      } else {
+        badge.textContent = 'Offline Demo Mode (set SIGN_SPEAK_API_KEY for live IRIS 5)';
+        badge.className = 'badge demo';
+      }
+      renderQuickReplies();
+    }
+
+    function renderQuickReplies() {
+      const desk = document.getElementById('deskSelect').value;
+      const container = document.getElementById('quickReplies');
+      container.innerHTML = '';
+      (desksData[desk]?.quick_replies || []).forEach((item) => {
+        const btn = document.createElement('button');
+        btn.className = 'secondary';
+        btn.textContent = item.text;
+        btn.onclick = () => postReply(item.text);
+        container.appendChild(btn);
+      });
+    }
+    document.getElementById('deskSelect').addEventListener('change', renderQuickReplies);
+
+    function showRecognition(data) {
+      document.getElementById('recognitionResult').style.display = 'block';
+      const pill = document.getElementById('priorityPill');
+      pill.textContent = data.triage.priority;
+      pill.className = 'priority ' + data.triage.priority;
+      document.getElementById('intentLabel').textContent = data.triage.intent;
+      document.getElementById('confLabel').textContent = 'Confidence: ' + Math.round(data.confidence * 100) + '%';
+      document.getElementById('captionBox').textContent = data.recognized_text;
+      document.getElementById('glossBox').textContent = 'ASL Gloss: ' + (data.gloss_tokens || []).join(' · ') + ' | Source: ' + data.source;
+      document.getElementById('actionBox').textContent = 'Desk Action: ' + data.triage.recommended_action;
+      appendLog('Visitor (ASL)', data.recognized_text + ' [' + data.triage.priority + ']');
+    }
+
+    async function runScenario(id) {
+      const res = await fetch('/api/scenario', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({scenario_id: id}),
+      });
+      const data = await res.json();
+      document.getElementById('deskSelect').value = data.desk_mode;
+      renderQuickReplies();
+      showRecognition(data);
+    }
+
+    async function uploadClip() {
+      const input = document.getElementById('clipInput');
+      if (!input.files.length) {
+        alert('Select a short video file first, or click one of the scenario buttons.');
+        return;
+      }
+      const fd = new FormData();
+      fd.append('file', input.files[0]);
+      fd.append('desk_mode', document.getElementById('deskSelect').value);
+      const res = await fetch('/api/recognize', {method: 'POST', body: fd});
+      const data = await res.json();
+      showRecognition(data);
+    }
+
+    async function postReply(text) {
+      const desk = document.getElementById('deskSelect').value;
+      const res = await fetch('/api/reply', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({text, desk_mode: desk}),
+      });
+      const data = await res.json();
+      appendLog('Staff -> Visitor', data.staff_text + ' (SLG: ' + data.slg_gloss_preview + ')');
+    }
+
+    function sendReply() {
+      const txt = document.getElementById('replyInput').value.trim();
+      if (!txt) return;
+      postReply(txt);
+      document.getElementById('replyInput').value = '';
+    }
+
+    function appendLog(who, msg) {
+      const log = document.getElementById('transcriptLog');
+      const div = document.createElement('div');
+      div.className = 'log-item';
+      div.innerHTML = '<strong>' + who + ':</strong> ' + msg;
+      log.prepend(div);
+    }
+
+    init();
+  </script>
+</body>
+</html>
